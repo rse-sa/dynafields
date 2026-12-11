@@ -28,6 +28,11 @@ class DynaFieldsServiceProvider extends ServiceProvider
         // Livewire is optional (composer "suggest"); the form registers only when it is installed
         if (config('dynafields.livewire.enabled', true) && class_exists(Livewire::class) && app()->bound('livewire')) {
             Livewire::component('dynafields::form', CustomFieldsForm::class);
+
+            // Livewire 4 reads the `::` as a namespace lookup and never checks the map above
+            if (method_exists(app('livewire'), 'resolveMissingComponent')) {
+                Livewire::resolveMissingComponent(fn (string $name) => $name === 'dynafields::form' ? CustomFieldsForm::class : null);
+            }
         }
 
         if (config('dynafields.routes.enabled', true)) {
