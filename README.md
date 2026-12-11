@@ -32,8 +32,10 @@ class Invoice extends Model
 ### 2. Render custom fields in a form
 
 ```blade
-@livewire('dynafields::form', ['subject' => $invoice, 'action' => 'create'])
+<x-dynafields::fields :subject="$invoice" action="create" />
 ```
+
+This Blade component needs no Livewire. Its inputs are named `fields[{field id}]` and post with your form. With Livewire installed, `@livewire('dynafields::form', ['subject' => $invoice, 'action' => 'create'])` renders the same inputs.
 
 ### 3. Save field values in your controller
 
@@ -291,9 +293,26 @@ Example:
 
 ---
 
+## Blade Component
+
+`<x-dynafields::fields>` takes `subject` (the model), `action` (`create` or `edit`, default `edit`) and an optional `owner` model. It renders the fields `CustomField::forSubject()` returns, with the subject's stored values on edit. Extra attributes go on the wrapping `div`.
+
+To change the owner on a create form (the user picks another group), reload the component's markup from a route of your app:
+
+```php
+Route::get('groups/custom-fields/{group?}', function (?Group $group = null) {
+    return Blade::render('<x-dynafields::fields :subject="$subject" action="create" :owner="$owner" />', [
+        'subject' => new Invoice,
+        'owner'   => $group,
+    ]);
+})->middleware(['web', 'auth']);
+```
+
+Resolve the owner through route binding (and your tenant scope). Never take an owner class name from the request.
+
 ## Livewire Form Component
 
-The `dynafields::form` component renders field inputs in any form.
+Livewire is optional: it is in `suggest`, and the form registers only when Livewire is installed. The `dynafields::form` component renders the same field inputs in any form.
 
 ```blade
 {{-- Create --}}

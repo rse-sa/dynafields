@@ -2,6 +2,7 @@
 
 namespace RSE\DynaFields;
 
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -21,6 +22,10 @@ class DynaFieldsServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'dynafields');
         $this->loadTranslationsFrom(__DIR__ . '/../resources/lang', 'dynafields');
 
+        // <x-dynafields::fields>, the mode that needs no Livewire
+        Blade::componentNamespace('RSE\\DynaFields\\View\\Components', 'dynafields');
+
+        // Livewire is optional (composer "suggest"); the form registers only when it is installed
         if (config('dynafields.livewire.enabled', true) && class_exists(Livewire::class) && app()->bound('livewire')) {
             Livewire::component('dynafields::form', CustomFieldsForm::class);
         }

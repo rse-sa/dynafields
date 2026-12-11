@@ -8,8 +8,12 @@ use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use RSE\DynaFields\Models\CustomField;
+use RSE\DynaFields\Support\FieldSet;
 
+/**
+ * The Livewire mode of the fields form. Apps without Livewire use <x-dynafields::fields>,
+ * which renders the same inputs through the same FieldSet.
+ */
 class CustomFieldsForm extends Component
 {
     /** Existing field values for the subject (plucked collection, locked). */
@@ -43,9 +47,9 @@ class CustomFieldsForm extends Component
         $this->action      = $action;
         $this->values      = $subject->exists ? $subject->customFieldValues : collect();
 
-        $resolvedOwner     = $owner ?? $subject->customFieldOwner();
-        $this->ownerType   = $resolvedOwner ? get_class($resolvedOwner) : null;
-        $this->ownerKey    = $resolvedOwner?->getKey();
+        $resolvedOwner   = $owner ?? $subject->customFieldOwner();
+        $this->ownerType = $resolvedOwner ? get_class($resolvedOwner) : null;
+        $this->ownerKey  = $resolvedOwner?->getKey();
     }
 
     /**
@@ -62,73 +66,23 @@ class CustomFieldsForm extends Component
 
     public function render(): View
     {
-        $owner      = $this->resolveOwner();
-        $fieldModel = config('dynafields.models.custom_field', CustomField::class);
+        $fieldSet = new FieldSet(
+            subjectType: $this->subjectType,
+            subject: $this->subjectKey ? ($this->subjectType)::find($this->subjectKey) : null,
+            values: $this->values,
+            owner: $this->resolveOwner(),
+            action: $this->action,
+        );
 
-        $fields = $fieldModel::forSubject($this->subjectType, $owner)
-            ->orderBy('order')
-            ->get();
-
-        $fields = $this->annotateFields($fields, $owner);
-
-        return view('dynafields::livewire.custom-fields-form', [
-            'fields'     => $fields,
-            'valueArray' => $this->values->pluck('value', 'custom_field_id'),
-            'fileValues' => $this->resolveFileValues($fields),
-            'action'     => $this->action,
-        ]);
+        return view('dynafields::livewire.custom-fields-form', $fieldSet->viewData());
     }
 
-    private function resolveFileValues(Collection $fields): array
-    {
-        $fileFieldIds = $fields->where('type', 'file')->pluck('id')->all();
-
-        if (empty($fileFieldIds) || $this->action === 'create') {
-            return [];
-        }
-
-        $relevant = $this->values->whereIn('custom_field_id', $fileFieldIds);
-
-        if ($relevant->isEmpty()) {
-            return [];
-        }
-
-        $relevant->loadMissing('field');
-
-        $subject = $this->subjectKey ? ($this->subjectType)::find($this->subjectKey) : null;
-
-        return $relevant
-            ->mapWithKeys(fn ($cfv) => [$cfv->custom_field_id => $cfv->retrieveFileValue($subject)])
-            ->all();
-    }
-
-    private function resolveOwner(): ?Model
+    protected function resolveOwner(): ?Model
     {
         if (! $this->ownerType || ! $this->ownerKey) {
             return null;
         }
 
         return ($this->ownerType)::find($this->ownerKey);
-    }
-
-    private function annotateFields(Collection $fields, ?Model $owner): Collection
-    {
-        $seenNames = [];
-
-        return $fields->map(function ($field) use (&$seenNames, $owner) {
-            $nameArr   = is_array($field->name) ? $field->name : [];
-            $fieldName = $nameArr[app()->getLocale()] ?? reset($nameArr) ?: $field->name;
-
-            $field->is_readonly    = isset($seenNames[$fieldName]);
-            $field->is_global      = $field->owner_type === null;
-            $field->is_type_scoped = $field->owner_id === null && $field->owner_type !== null;
-            $field->is_inherited   = $owner
-                && $field->owner_type === get_class($owner)
-                && $field->owner_id !== $this->ownerKey;
-
-            $seenNames[$fieldName] = true;
-
-            return $field;
-        });
     }
 }

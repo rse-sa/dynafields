@@ -16,12 +16,15 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^11.0|^12.0",
-        "livewire/livewire": "^3.0|^4.0",
         "spatie/laravel-translatable": "^6.0"
     },
     "require-dev": {
+        "livewire/livewire": "^3.0|^4.0",
         "orchestra/testbench": "^9.0",
         "pestphp/pest": "^3.0"
+    },
+    "suggest": {
+        "livewire/livewire": "Enables the @livewire('dynafields::form') mode. Without it, use <x-dynafields::fields>."
     },
     "extra": {
         "laravel": {
